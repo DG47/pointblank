@@ -2208,6 +2208,10 @@ def interrogate_within_spec(
         import pandas as pd
 
         native_tbl["pb_is_good_2"] = pd.Series(is_valid_list, index=native_tbl.index)
+    elif nw_tbl.implementation.is_pyarrow():
+        import pyarrow as pa
+
+        native_tbl = cast(Any, native_tbl).append_column("pb_is_good_2", pa.array(is_valid_list))
     else:
         raise NotImplementedError(
             f"Backend type not supported: {type(native_tbl)}"

@@ -3,6 +3,7 @@ import pytest
 import ibis
 import pandas as pd
 import polars as pl
+import pyarrow as pa
 
 from pointblank.validate import Validate
 
@@ -356,6 +357,20 @@ def test_vin_validation_invalid():
 def test_checksum_spec_validation_polars_lazy(spec, valid, invalid):
     """Test checksum specs on a Polars LazyFrame, which isn't an Ibis table."""
     tbl = pl.LazyFrame({"x": valid + invalid})
+
+    validation = Validate(data=tbl).col_vals_within_spec(columns="x", spec=spec).interrogate()
+
+    assert validation.n_passed(i=1, scalar=True) == len(valid)
+    assert validation.n_failed(i=1, scalar=True) == len(invalid)
+
+
+@pytest.mark.parametrize(
+    "spec, valid, invalid",
+    [("vin", VIN_VALID, VIN_INVALID), ("credit_card", CREDIT_CARD_VALID, CREDIT_CARD_INVALID)],
+)
+def test_checksum_spec_validation_pyarrow(spec, valid, invalid):
+    """Test checksum specs on a PyArrow table."""
+    tbl = pa.table({"x": valid + invalid})
 
     validation = Validate(data=tbl).col_vals_within_spec(columns="x", spec=spec).interrogate()
 
